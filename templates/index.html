@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Hospital Management System{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-4">Welcome to Hospital Management System</h1>
+        <p class="lead mb-4">Your trusted partner in healthcare management</p>
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <p class="mb-4">Streamline hospital operations, manage appointments, and provide better patient care with our comprehensive management system.</p>
+                {% if not current_user.is_authenticated %}
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="{{ url_for('login') }}" class="btn btn-light btn-lg">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </a>
+                    <a href="{{ url_for('register') }}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-user-plus"></i> Register as Patient
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">Our Features</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100 text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                    <h4>Easy Appointment Booking</h4>
+                    <p class="text-muted">Book appointments with your preferred doctors hassle-free. View available slots and manage your schedule.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                    <h4>Expert Doctors</h4>
+                    <p class="text-muted">Access to qualified doctors across various specializations. Find the right specialist for your needs.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 text-center p-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-file-medical"></i>
+                    </div>
+                    <h4>Digital Records</h4>
+                    <p class="text-muted">Maintain complete medical history and treatment records. Access your health information anytime.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Services Section -->
+<section class="bg-light py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">Our Departments</h2>
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-heartbeat fa-3x text-danger mb-3"></i>
+                        <h5 class="card-title">Cardiology</h5>
+                        <p class="card-text text-muted">Heart and cardiovascular care</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-brain fa-3x text-info mb-3"></i>
+                        <h5 class="card-title">Neurology</h5>
+                        <p class="card-text text-muted">Brain and nervous system</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-bone fa-3x text-warning mb-3"></i>
+                        <h5 class="card-title">Orthopedics</h5>
+                        <p class="card-text text-muted">Bone and joint care</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <i class="fas fa-baby fa-3x text-success mb-3"></i>
+                        <h5 class="card-title">Pediatrics</h5>
+                        <p class="card-text text-muted">Children's healthcare</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Statistics Section -->
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">Why Choose Us</h2>
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h2 class="text-primary fw-bold">500+</h2>
+                    <p class="text-muted">Expert Doctors</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h2 class="text-success fw-bold">10,000+</h2>
+                    <p class="text-muted">Happy Patients</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h2 class="text-warning fw-bold">24/7</h2>
+                    <p class="text-muted">Support Available</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h2 class="text-info fw-bold">15+</h2>
+                    <p class="text-muted">Departments</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

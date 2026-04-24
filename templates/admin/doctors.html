@@ -1,0 +1,362 @@
+{% extends "layouts/admin_layout.html" %}
+
+{% block title %}Manage Doctors - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Manage Doctors</h1>
+                <div class="btn-toolbar mb-2 mb-md-0">
+                    <div class="btn-group me-2">
+                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addDoctorModal">
+                            <i class="fas fa-plus"></i> Add Doctor
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Doctors Table -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Department</th>
+                                    <th>Specialization</th>
+                                    <th>Phone</th>
+                                    <th>Experience</th>
+                                    <th>Available</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for doctor in doctors %}
+                                <tr>
+                                    <td>{{ doctor.id }}</td>
+                                    <td>{{ doctor.full_name }}</td>
+                                    <td>{{ doctor.department.name if doctor.department else 'N/A' }}</td>
+                                    <td>{{ doctor.specialization }}</td>
+                                    <td>{{ doctor.phone or 'N/A' }}</td>
+                                    <td>{{ doctor.years_of_experience or 'N/A' }} years</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if doctor.is_available else 'danger' }}">
+                                            {{ 'Available' if doctor.is_available else 'Unavailable' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button class="btn btn-sm btn-info edit-doctor-btn" data-doctor-id="{{ doctor.id }}">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-{{ 'warning' if doctor.is_available else 'success' }} toggle-availability-btn" data-doctor-id="{{ doctor.id }}">
+                                                <i class="fas fa-{{ 'pause' if doctor.is_available else 'play' }}"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-danger blacklist-doctor-btn" data-doctor-id="{{ doctor.id }}">
+                                                <i class="fas fa-ban"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Add Doctor Modal -->
+<div class="modal fade" id="addDoctorModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Doctor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addDoctorForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Account Information</h6>
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Username</label>
+                                <input type="text" class="form-control" id="username" name="username" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email</label>
+                                <input type="email" class="form-control" id="email" name="email" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Password</label>
+                                <input type="password" class="form-control" id="password" name="password" required>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h6>Professional Information</h6>
+                            <div class="mb-3">
+                                <label for="first_name" class="form-label">First Name</label>
+                                <input type="text" class="form-control" id="first_name" name="first_name" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="last_name" class="form-label">Last Name</label>
+                                <input type="text" class="form-control" id="last_name" name="last_name" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="department_id" class="form-label">Department</label>
+                                <select class="form-control" id="department_id" name="department_id" required>
+                                    <option value="">Select Department</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept.id }}">{{ dept.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="specialization" class="form-label">Specialization</label>
+                                <input type="text" class="form-control" id="specialization" name="specialization" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="phone" class="form-label">Phone</label>
+                                <input type="tel" class="form-control" id="phone" name="phone">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="license_number" class="form-label">License Number</label>
+                                <input type="text" class="form-control" id="license_number" name="license_number">
+                            </div>
+                            <div class="mb-3">
+                                <label for="years_of_experience" class="form-label">Years of Experience</label>
+                                <input type="number" class="form-control" id="years_of_experience" name="years_of_experience">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="addDoctor()">Add Doctor</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Doctor Modal -->
+<div class="modal fade" id="editDoctorModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Doctor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editDoctorForm">
+                    <input type="hidden" id="edit_doctor_id" name="doctor_id">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="edit_first_name" class="form-label">First Name</label>
+                                <input type="text" class="form-control" id="edit_first_name" name="first_name" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="edit_last_name" class="form-label">Last Name</label>
+                                <input type="text" class="form-control" id="edit_last_name" name="last_name" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="edit_department_id" class="form-label">Department</label>
+                                <select class="form-control" id="edit_department_id" name="department_id" required>
+                                    <option value="">Select Department</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept.id }}">{{ dept.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="edit_specialization" class="form-label">Specialization</label>
+                                <input type="text" class="form-control" id="edit_specialization" name="specialization" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="edit_phone" class="form-label">Phone</label>
+                                <input type="tel" class="form-control" id="edit_phone" name="phone">
+                            </div>
+                            <div class="mb-3">
+                                <label for="edit_years_of_experience" class="form-label">Years of Experience</label>
+                                <input type="number" class="form-control" id="edit_years_of_experience" name="years_of_experience">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="updateDoctor()">Update Doctor</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Edit doctor
+    document.querySelectorAll('.edit-doctor-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const doctorId = this.dataset.doctorId;
+            loadDoctorDetails(doctorId);
+        });
+    });
+
+    // Toggle availability
+    document.querySelectorAll('.toggle-availability-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const doctorId = this.dataset.doctorId;
+            toggleDoctorAvailability(doctorId);
+        });
+    });
+
+    // Blacklist doctor
+    document.querySelectorAll('.blacklist-doctor-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const doctorId = this.dataset.doctorId;
+            if (confirm('Are you sure you want to blacklist this doctor?')) {
+                blacklistDoctor(doctorId);
+            }
+        });
+    });
+});
+
+function loadDoctorDetails(doctorId) {
+    fetch(`/api/admin/doctors/${doctorId}`)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('edit_doctor_id').value = data.id;
+            document.getElementById('edit_first_name').value = data.first_name;
+            document.getElementById('edit_last_name').value = data.last_name;
+            document.getElementById('edit_department_id').value = data.department_id;
+            document.getElementById('edit_specialization').value = data.specialization;
+            document.getElementById('edit_phone').value = data.phone;
+            document.getElementById('edit_years_of_experience').value = data.years_of_experience;
+            
+            const modal = new bootstrap.Modal(document.getElementById('editDoctorModal'));
+            modal.show();
+        });
+}
+
+function addDoctor() {
+    const form = document.getElementById('addDoctorForm');
+    const formData = new FormData(form);
+    
+    const data = {
+        username: formData.get('username'),
+        email: formData.get('email'),
+        password: formData.get('password'),
+        first_name: formData.get('first_name'),
+        last_name: formData.get('last_name'),
+        department_id: formData.get('department_id'),
+        specialization: formData.get('specialization'),
+        phone: formData.get('phone'),
+        license_number: formData.get('license_number'),
+        years_of_experience: formData.get('years_of_experience')
+    };
+    
+    fetch('/api/admin/doctors', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Doctor added successfully!');
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+}
+
+function updateDoctor() {
+    const form = document.getElementById('editDoctorForm');
+    const formData = new FormData(form);
+    const doctorId = formData.get('doctor_id');
+    
+    const data = {
+        first_name: formData.get('first_name'),
+        last_name: formData.get('last_name'),
+        department_id: formData.get('department_id'),
+        specialization: formData.get('specialization'),
+        phone: formData.get('phone'),
+        years_of_experience: formData.get('years_of_experience')
+    };
+    
+    fetch(`/api/admin/doctors/${doctorId}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Doctor updated successfully!');
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+}
+
+function toggleDoctorAvailability(doctorId) {
+    fetch(`/api/admin/doctors/${doctorId}/toggle-availability`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+}
+
+function blacklistDoctor(doctorId) {
+    fetch(`/api/admin/doctors/${doctorId}/blacklist`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Doctor blacklisted successfully!');
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,455 @@
+{% extends "layouts/patient_layout.html" %}
+
+{% block title %}Book Appointment - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">Book Appointment</h1>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4">
+            <!-- Department Selection -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Select Department</h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="department_select" class="form-label">Department</label>
+                        <select class="form-control" id="department_select">
+                            <option value="">Select Department</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}">{{ dept.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Doctor Selection -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Select Doctor</h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label for="doctor_select" class="form-label">Doctor</label>
+                        <select class="form-control" id="doctor_select" disabled>
+                            <option value="">Select Doctor</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <!-- Calendar View -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Available Dates</h5>
+                </div>
+                <div class="card-body">
+                    <div id="availability_calendar">
+                        <div class="text-center text-muted">
+                            <i class="fas fa-calendar-alt fa-3x mb-3"></i>
+                            <p>Select a department and doctor to view available dates</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Time Slots -->
+            <div class="card mb-3" id="time_slots_card" style="display: none;">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Available Time Slots</h5>
+                </div>
+                <div class="card-body">
+                    <div id="time_slots_container">
+                        <!-- Time slots will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Appointment Form -->
+            <div class="card mb-3" id="appointment_form_card" style="display: none;">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Appointment Details</h5>
+                </div>
+                <div class="card-body">
+                    <form id="appointment_form">
+                        <input type="hidden" id="selected_doctor_id" name="doctor_id">
+                        <input type="hidden" id="selected_date" name="appointment_date">
+                        <input type="hidden" id="selected_time" name="appointment_time">
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label for="selected_doctor_name" class="form-label">Doctor</label>
+                                    <input type="text" class="form-control" id="selected_doctor_name" readonly>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label for="selected_datetime" class="form-label">Date & Time</label>
+                                    <input type="text" class="form-control" id="selected_datetime" readonly>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label for="symptoms" class="form-label">Symptoms</label>
+                            <textarea class="form-control" id="symptoms" name="symptoms" rows="4" placeholder="Please describe your symptoms..."></textarea>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-secondary" onclick="resetSelection()">
+                                <i class="fas fa-arrow-left"></i> Start Over
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="bookAppointment()">
+                                <i class="fas fa-calendar-check"></i> Book Appointment
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.calendar-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.date-card {
+    border: 2px solid #e9ecef;
+    border-radius: 10px;
+    padding: 15px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.date-card:hover {
+    border-color: #667eea;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.date-card.selected {
+    border-color: #667eea;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.date-card .date-day {
+    font-size: 1.2rem;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.date-card .date-date {
+    font-size: 0.9rem;
+    opacity: 0.8;
+}
+
+.date-card .date-slots {
+    font-size: 0.8rem;
+    margin-top: 5px;
+    opacity: 0.7;
+}
+
+.time-slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.time-slot {
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.time-slot:hover {
+    border-color: #667eea;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.time-slot.selected {
+    border-color: #667eea;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.time-slot .time {
+    font-weight: bold;
+    font-size: 1rem;
+}
+
+.time-slot .status {
+    font-size: 0.8rem;
+    opacity: 0.7;
+}
+</style>
+
+<script>
+let selectedDoctor = null;
+let selectedDate = null;
+let selectedTime = null;
+let doctorAvailability = [];
+
+// Department selection
+document.getElementById('department_select').addEventListener('change', function() {
+    const departmentId = this.value;
+    const doctorSelect = document.getElementById('doctor_select');
+    
+    // Reset selections
+    doctorSelect.innerHTML = '<option value="">Select Doctor</option>';
+    doctorSelect.disabled = true;
+    resetCalendar();
+    
+    if (departmentId) {
+        fetch(`/api/doctors?department_id=${departmentId}`)
+            .then(response => response.json())
+            .then(doctors => {
+                doctors.forEach(doctor => {
+                    const option = document.createElement('option');
+                    option.value = doctor.id;
+                    option.textContent = `${doctor.name} - ${doctor.specialization}`;
+                    doctorSelect.appendChild(option);
+                });
+                doctorSelect.disabled = false;
+            });
+    }
+});
+
+// Doctor selection
+document.getElementById('doctor_select').addEventListener('change', function() {
+    const doctorId = this.value;
+    
+    if (doctorId) {
+        selectedDoctor = {
+            id: doctorId,
+            name: this.options[this.selectedIndex].text.split(' - ')[0]
+        };
+        loadDoctorAvailability(doctorId);
+    } else {
+        resetCalendar();
+    }
+});
+
+function loadDoctorAvailability(doctorId) {
+    fetch(`/api/doctors/${doctorId}/availability`)
+        .then(response => response.json())
+        .then(data => {
+            doctorAvailability = data.availability;
+            displayCalendar();
+        })
+        .catch(error => {
+            console.error('Error loading availability:', error);
+            alert('Error loading doctor availability');
+        });
+}
+
+function displayCalendar() {
+    const calendarContainer = document.getElementById('availability_calendar');
+    
+    if (doctorAvailability.length === 0) {
+        calendarContainer.innerHTML = `
+            <div class="text-center text-muted">
+                <i class="fas fa-calendar-times fa-3x mb-3"></i>
+                <p class="mb-3">This doctor hasn't set their availability for the next 5 days</p>
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Note:</strong> Doctors need to set their availability first before you can book appointments.
+                    Please check back later or contact the clinic for assistance.
+                </div>
+            </div>
+        `;
+        return;
+    }
+    
+    calendarContainer.innerHTML = '<div class="calendar-container" id="calendar_grid"></div>';
+    const calendarGrid = document.getElementById('calendar_grid');
+    
+    doctorAvailability.forEach(day => {
+        const dateCard = document.createElement('div');
+        dateCard.className = 'date-card';
+        dateCard.dataset.date = day.date;
+        
+        dateCard.innerHTML = `
+            <div class="date-day">${day.day_name}</div>
+            <div class="date-date">${formatDate(day.date)}</div>
+            <div class="date-slots">${day.time_slots.length} slots available</div>
+        `;
+        
+        dateCard.addEventListener('click', () => selectDate(day));
+        calendarGrid.appendChild(dateCard);
+    });
+}
+
+function selectDate(day) {
+    // Remove previous selection
+    document.querySelectorAll('.date-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+    
+    // Add selection to clicked date
+    const selectedCard = document.querySelector(`[data-date="${day.date}"]`);
+    selectedCard.classList.add('selected');
+    
+    selectedDate = day.date;
+    displayTimeSlots(day.time_slots);
+}
+
+function displayTimeSlots(timeSlots) {
+    const timeSlotsCard = document.getElementById('time_slots_card');
+    const timeSlotsContainer = document.getElementById('time_slots_container');
+    
+    if (timeSlots.length === 0) {
+        timeSlotsContainer.innerHTML = '<p class="text-muted">No available time slots for this date</p>';
+        timeSlotsCard.style.display = 'block';
+        return;
+    }
+    
+    timeSlotsContainer.innerHTML = '<div class="time-slot-grid" id="time_slot_grid"></div>';
+    const timeSlotGrid = document.getElementById('time_slot_grid');
+    
+    timeSlots.forEach(time => {
+        const timeSlot = document.createElement('div');
+        timeSlot.className = 'time-slot';
+        timeSlot.dataset.time = time;
+        
+        timeSlot.innerHTML = `
+            <div class="time">${time}</div>
+            <div class="status">Available</div>
+        `;
+        
+        timeSlot.addEventListener('click', () => selectTime(time));
+        timeSlotGrid.appendChild(timeSlot);
+    });
+    
+    timeSlotsCard.style.display = 'block';
+}
+
+function selectTime(time) {
+    // Remove previous selection
+    document.querySelectorAll('.time-slot').forEach(slot => {
+        slot.classList.remove('selected');
+    });
+    
+    // Add selection to clicked time slot
+    const selectedSlot = document.querySelector(`[data-time="${time}"]`);
+    selectedSlot.classList.add('selected');
+    
+    selectedTime = time;
+    showAppointmentForm();
+}
+
+function showAppointmentForm() {
+    const appointmentFormCard = document.getElementById('appointment_form_card');
+    const selectedDoctorName = document.getElementById('selected_doctor_name');
+    const selectedDatetime = document.getElementById('selected_datetime');
+    const selectedDoctorId = document.getElementById('selected_doctor_id');
+    const selectedDateInput = document.getElementById('selected_date');
+    const selectedTimeInput = document.getElementById('selected_time');
+    
+    // Populate form fields
+    selectedDoctorName.value = selectedDoctor.name;
+    selectedDatetime.value = `${formatDate(selectedDate)} at ${selectedTime}`;
+    selectedDoctorId.value = selectedDoctor.id;
+    selectedDateInput.value = selectedDate;
+    selectedTimeInput.value = selectedTime;
+    
+    appointmentFormCard.style.display = 'block';
+    
+    // Scroll to form
+    appointmentFormCard.scrollIntoView({ behavior: 'smooth' });
+}
+
+function bookAppointment() {
+    if (!selectedDoctor || !selectedDate || !selectedTime) {
+        alert('Please complete all selections');
+        return;
+    }
+    
+    const symptoms = document.getElementById('symptoms').value;
+    
+    const data = {
+        doctor_id: selectedDoctor.id,
+        appointment_date: selectedDate,
+        appointment_time: selectedTime,
+        symptoms: symptoms
+    };
+    
+    fetch('/api/appointments', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Appointment booked successfully!');
+            window.location.href = '/patient/dashboard';
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error booking appointment:', error);
+        alert('Error booking appointment');
+    });
+}
+
+function resetSelection() {
+    selectedDoctor = null;
+    selectedDate = null;
+    selectedTime = null;
+    doctorAvailability = [];
+    
+    document.getElementById('department_select').value = '';
+    document.getElementById('doctor_select').value = '';
+    document.getElementById('doctor_select').disabled = true;
+    document.getElementById('symptoms').value = '';
+    
+    resetCalendar();
+    
+    document.getElementById('time_slots_card').style.display = 'none';
+    document.getElementById('appointment_form_card').style.display = 'none';
+}
+
+function resetCalendar() {
+    document.getElementById('availability_calendar').innerHTML = `
+        <div class="text-center text-muted">
+            <i class="fas fa-calendar-alt fa-3x mb-3"></i>
+            <p>Select a department and doctor to view available dates</p>
+        </div>
+    `;
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+        month: 'short', 
+        day: 'numeric', 
+        year: 'numeric' 
+    });
+}
+</script>
+{% endblock %}

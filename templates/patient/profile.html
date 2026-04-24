@@ -1,0 +1,324 @@
+{% extends "layouts/patient_layout.html" %}
+
+{% block title %}My Profile - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">My Profile</h1>
+                <div class="btn-toolbar mb-2 mb-md-0">
+                    <div class="btn-group me-2">
+                        <button type="button" class="btn btn-sm btn-primary" id="editBtn" onclick="enableEdit()">
+                            <i class="fas fa-edit"></i> Edit Profile
+                        </button>
+                        <button type="button" class="btn btn-sm btn-success" id="saveBtn" onclick="saveProfile()" style="display: none;">
+                            <i class="fas fa-save"></i> Save Profile
+                        </button>
+                        <button type="button" class="btn btn-sm btn-secondary" id="cancelBtn" onclick="cancelEdit()" style="display: none;">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Information -->
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Personal Information</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="profileForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="first_name" class="form-label">First Name</label>
+                                            <input type="text" class="form-control" id="first_name" name="first_name" value="{{ patient.first_name }}" disabled>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="last_name" class="form-label">Last Name</label>
+                                            <input type="text" class="form-control" id="last_name" name="last_name" value="{{ patient.last_name }}" disabled>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="date_of_birth" class="form-label">Date of Birth</label>
+                                            <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" value="{{ patient.date_of_birth.strftime('%Y-%m-%d') if patient.date_of_birth else '' }}" disabled>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="gender" class="form-label">Gender</label>
+                                            <select class="form-control" id="gender" name="gender" disabled>
+                                                <option value="">Select...</option>
+                                                <option value="Male" {{ 'selected' if patient.gender == 'Male' else '' }}>Male</option>
+                                                <option value="Female" {{ 'selected' if patient.gender == 'Female' else '' }}>Female</option>
+                                                <option value="Other" {{ 'selected' if patient.gender == 'Other' else '' }}>Other</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="phone" class="form-label">Phone Number</label>
+                                            <input type="tel" class="form-control" id="phone" name="phone" value="{{ patient.phone or '' }}" disabled>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="blood_group" class="form-label">Blood Group</label>
+                                            <select class="form-control" id="blood_group" name="blood_group" disabled>
+                                                <option value="">Select...</option>
+                                                <option value="A+" {{ 'selected' if patient.blood_group == 'A+' else '' }}">A+</option>
+                                                <option value="A-" {{ 'selected' if patient.blood_group == 'A-' else '' }}">A-</option>
+                                                <option value="B+" {{ 'selected' if patient.blood_group == 'B+' else '' }}">B+</option>
+                                                <option value="B-" {{ 'selected' if patient.blood_group == 'B-' else '' }}">B-</option>
+                                                <option value="O+" {{ 'selected' if patient.blood_group == 'O+' else '' }}">O+</option>
+                                                <option value="O-" {{ 'selected' if patient.blood_group == 'O-' else '' }}">O-</option>
+                                                <option value="AB+" {{ 'selected' if patient.blood_group == 'AB+' else '' }}">AB+</option>
+                                                <option value="AB-" {{ 'selected' if patient.blood_group == 'AB-' else '' }}">AB-</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="address" class="form-label">Address</label>
+                                    <textarea class="form-control" id="address" name="address" rows="3" disabled>{{ patient.address or '' }}</textarea>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="emergency_contact" class="form-label">Emergency Contact</label>
+                                            <input type="tel" class="form-control" id="emergency_contact" name="emergency_contact" value="{{ patient.emergency_contact or '' }}" disabled>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="medical_history" class="form-label">Medical History</label>
+                                            <textarea class="form-control" id="medical_history" name="medical_history" rows="3" disabled>{{ patient.medical_history or '' }}</textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Account Settings</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">Username</label>
+                                <p class="form-control-plaintext">{{ current_user.username }}</p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Email</label>
+                                <p class="form-control-plaintext">{{ current_user.email }}</p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Account Type</label>
+                                <p class="form-control-plaintext">{{ current_user.role.title() }}</p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Member Since</label>
+                                <p class="form-control-plaintext">{{ patient.created_at.strftime('%d %B %Y') }}</p>
+                            </div>
+                            <hr>
+                            <div class="d-grid gap-2">
+                                <button type="button" class="btn btn-warning" onclick="changePassword()">
+                                    <i class="fas fa-key"></i> Change Password
+                                </button>
+                                <button type="button" class="btn btn-info" onclick="exportRecords()">
+                                    <i class="fas fa-download"></i> Export Records
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Change Password</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="changePasswordForm">
+                    <div class="mb-3">
+                        <label for="current_password" class="form-label">Current Password</label>
+                        <input type="password" class="form-control" id="current_password" name="current_password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_password" class="form-label">New Password</label>
+                        <input type="password" class="form-control" id="new_password" name="new_password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="confirm_password" class="form-label">Confirm New Password</label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="updatePassword()">Change Password</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Form is initially disabled
+    document.querySelectorAll('#profileForm input, #profileForm select, #profileForm textarea').forEach(element => {
+        element.disabled = true;
+    });
+});
+
+function enableEdit() {
+    document.querySelectorAll('#profileForm input, #profileForm select, #profileForm textarea').forEach(element => {
+        element.disabled = false;
+    });
+    
+    // Show save and cancel buttons, hide edit button
+    document.getElementById('editBtn').style.display = 'none';
+    document.getElementById('saveBtn').style.display = 'inline-block';
+    document.getElementById('cancelBtn').style.display = 'inline-block';
+}
+
+function cancelEdit() {
+    // Disable all form fields
+    document.querySelectorAll('#profileForm input, #profileForm select, #profileForm textarea').forEach(element => {
+        element.disabled = true;
+    });
+    
+    // Reset form to original values
+    location.reload();
+}
+
+function saveProfile() {
+    console.log('DEBUG: saveProfile() called');
+    
+    const form = document.getElementById('profileForm');
+    const formData = new FormData(form);
+    
+    const data = {
+        first_name: formData.get('first_name'),
+        last_name: formData.get('last_name'),
+        date_of_birth: formData.get('date_of_birth'),
+        gender: formData.get('gender'),
+        phone: formData.get('phone'),
+        blood_group: formData.get('blood_group'),
+        address: formData.get('address'),
+        emergency_contact: formData.get('emergency_contact'),
+        medical_history: formData.get('medical_history')
+    };
+    
+    console.log('DEBUG: Form data being sent:', data);
+    
+    fetch('/api/patient/profile', {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => {
+        console.log('DEBUG: Response status:', response.status);
+        return response.json();
+    })
+    .then(data => {
+        console.log('DEBUG: Response data:', data);
+        if (data.success) {
+            alert('Profile updated successfully!');
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('DEBUG: Error updating profile:', error);
+        alert('Error updating profile');
+    });
+}
+
+function changePassword() {
+    const modal = new bootstrap.Modal(document.getElementById('changePasswordModal'));
+    modal.show();
+}
+
+function updatePassword() {
+    const form = document.getElementById('changePasswordForm');
+    const formData = new FormData(form);
+    
+    const data = {
+        current_password: formData.get('current_password'),
+        new_password: formData.get('new_password'),
+        confirm_password: formData.get('confirm_password')
+    };
+    
+    if (data.new_password !== data.confirm_password) {
+        alert('New passwords do not match!');
+        return;
+    }
+    
+    fetch('/api/patient/change-password', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Password changed successfully!');
+            const modal = bootstrap.Modal.getInstance(document.getElementById('changePasswordModal'));
+            modal.hide();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+}
+
+function exportRecords() {
+    if (confirm('Do you want to export your complete medical records? You will receive them via email.')) {
+        fetch('/api/patient/export-records', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${localStorage.getItem('token')}`
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Your medical records will be sent to your email shortly.');
+            } else {
+                alert('Error: ' + data.message);
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

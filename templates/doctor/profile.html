@@ -1,0 +1,307 @@
+{% extends "layouts/doctor_layout.html" %}
+
+{% block title %}My Profile - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">My Profile</h1>
+                <div class="btn-toolbar mb-2 mb-md-0">
+                    <div class="btn-group me-2">
+                        <button type="button" class="btn btn-sm btn-primary" id="editBtn" onclick="enableEdit()">
+                            <i class="fas fa-edit"></i> Edit Profile
+                        </button>
+                        <button type="button" class="btn btn-sm btn-success" id="saveBtn" onclick="saveProfile()" style="display: none;">
+                            <i class="fas fa-save"></i> Save Profile
+                        </button>
+                        <button type="button" class="btn btn-sm btn-secondary" id="cancelBtn" onclick="cancelEdit()" style="display: none;">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Information -->
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Personal Information</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="profileForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="first_name" class="form-label">First Name</label>
+                                            <input type="text" class="form-control" id="first_name" name="first_name" value="{{ doctor.first_name }}" disabled>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="last_name" class="form-label">Last Name</label>
+                                            <input type="text" class="form-control" id="last_name" name="last_name" value="{{ doctor.last_name }}" disabled>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="department_id" class="form-label">Department</label>
+                                            <select class="form-control" id="department_id" name="department_id" disabled>
+                                                <option value="">Select Department</option>
+                                                {% for dept in departments %}
+                                                <option value="{{ dept.id }}" {{ 'selected' if dept.id == doctor.department_id else '' }}>{{ dept.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="specialization" class="form-label">Specialization</label>
+                                            <input type="text" class="form-control" id="specialization" name="specialization" value="{{ doctor.specialization }}" disabled>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="phone" class="form-label">Phone Number</label>
+                                            <input type="tel" class="form-control" id="phone" name="phone" value="{{ doctor.phone or '' }}" disabled>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="license_number" class="form-label">License Number</label>
+                                            <input type="text" class="form-control" id="license_number" name="license_number" value="{{ doctor.license_number or '' }}" disabled>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="years_of_experience" class="form-label">Years of Experience</label>
+                                            <input type="number" class="form-control" id="years_of_experience" name="years_of_experience" value="{{ doctor.years_of_experience or '' }}" disabled>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="consultation_fee" class="form-label">Consultation Fee</label>
+                                            <input type="number" step="0.01" class="form-control" id="consultation_fee" name="consultation_fee" value="{{ doctor.consultation_fee or '' }}" disabled>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Account Information</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">Username</label>
+                                <p class="form-control-plaintext">{{ current_user.username }}</p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Email</label>
+                                <p class="form-control-plaintext">{{ current_user.email }}</p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Role</label>
+                                <p class="form-control-plaintext">{{ current_user.role.title() }}</p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Availability Status</label>
+                                <p class="form-control-plaintext">
+                                    <span class="badge bg-{{ 'success' if doctor.is_available else 'danger' }}">
+                                        {{ 'Available' if doctor.is_available else 'Unavailable' }}
+                                    </span>
+                                </p>
+                            </div>
+                            <hr>
+                            <div class="d-grid gap-2">
+                                <button type="button" class="btn btn-warning" onclick="changePassword()">
+                                    <i class="fas fa-key"></i> Change Password
+                                </button>
+                                <button type="button" class="btn btn-info" onclick="toggleAvailability()">
+                                    <i class="fas fa-{{ 'pause' if doctor.is_available else 'play' }}"></i> 
+                                    {{ 'Set Unavailable' if doctor.is_available else 'Set Available' }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Change Password</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="changePasswordForm">
+                    <div class="mb-3">
+                        <label for="current_password" class="form-label">Current Password</label>
+                        <input type="password" class="form-control" id="current_password" name="current_password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_password" class="form-label">New Password</label>
+                        <input type="password" class="form-control" id="new_password" name="new_password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="confirm_password" class="form-label">Confirm New Password</label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="updatePassword()">Change Password</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Form is initially disabled
+    document.querySelectorAll('#profileForm input').forEach(input => {
+        input.disabled = true;
+    });
+});
+
+function enableEdit() {
+    document.querySelectorAll('#profileForm input').forEach(input => {
+        input.disabled = false;
+    });
+    document.querySelectorAll('#profileForm select').forEach(select => {
+        select.disabled = false;
+    });
+    
+    // Show save and cancel buttons, hide edit button
+    document.getElementById('editBtn').style.display = 'none';
+    document.getElementById('saveBtn').style.display = 'inline-block';
+    document.getElementById('cancelBtn').style.display = 'inline-block';
+}
+
+function cancelEdit() {
+    // Disable all form fields
+    document.querySelectorAll('#profileForm input').forEach(input => {
+        input.disabled = true;
+    });
+    document.querySelectorAll('#profileForm select').forEach(select => {
+        select.disabled = true;
+    });
+    
+    // Reset form to original values
+    location.reload();
+}
+
+function saveProfile() {
+    const form = document.getElementById('profileForm');
+    const formData = new FormData(form);
+    
+    const data = {
+        first_name: formData.get('first_name'),
+        last_name: formData.get('last_name'),
+        department_id: formData.get('department_id'),
+        specialization: formData.get('specialization'),
+        phone: formData.get('phone'),
+        years_of_experience: formData.get('years_of_experience')
+    };
+    
+    fetch('/api/doctor/profile', {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Profile updated successfully!');
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error updating profile:', error);
+        alert('Error updating profile');
+    });
+}
+
+function changePassword() {
+    const modal = new bootstrap.Modal(document.getElementById('changePasswordModal'));
+    modal.show();
+}
+
+function updatePassword() {
+    const form = document.getElementById('changePasswordForm');
+    const formData = new FormData(form);
+    
+    const data = {
+        current_password: formData.get('current_password'),
+        new_password: formData.get('new_password'),
+        confirm_password: formData.get('confirm_password')
+    };
+    
+    if (data.new_password !== data.confirm_password) {
+        alert('New passwords do not match!');
+        return;
+    }
+    
+    fetch('/api/doctor/change-password', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Password changed successfully!');
+            const modal = bootstrap.Modal.getInstance(document.getElementById('changePasswordModal'));
+            modal.hide();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+}
+
+function toggleAvailability() {
+    fetch('/api/doctor/toggle-availability', {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+}
+</script>
+{% endblock %}
