@@ -367,57 +367,6 @@ def api_update_doctor_profile():
             'message': f'Error updating profile: {str(e)}'
         }), 500
 
-@app.route('/api/patient/profile', methods=['PUT'])
-@login_required
-def api_update_patient_profile():
-    if current_user.role != 'patient':
-        return jsonify({'message': 'Patient access required'}), 403
-    
-    patient = current_user.patient_profile
-    data = request.get_json()
-    
-    print(f"DEBUG: Updating profile for user {current_user.id}")
-    print(f"DEBUG: Patient ID: {patient.id}")
-    print(f"DEBUG: Received data: {data}")
-    
-    try:
-        # Update patient fields
-        if data.get('first_name'):
-            patient.first_name = data.get('first_name')
-        if data.get('last_name'):
-            patient.last_name = data.get('last_name')
-        if data.get('gender'):
-            patient.gender = data.get('gender')
-        if data.get('phone'):
-            patient.phone = data.get('phone')
-        # Temporarily skip blood_group to test
-        # if data.get('blood_group'):
-        #     patient.blood_group = data.get('blood_group')
-        if data.get('address'):
-            patient.address = data.get('address')
-        if data.get('emergency_contact'):
-            patient.emergency_contact = data.get('emergency_contact')
-        if data.get('medical_history'):
-            patient.medical_history = data.get('medical_history')
-        
-        # Update date of birth if provided
-        if data.get('date_of_birth'):
-            patient.date_of_birth = datetime.strptime(data.get('date_of_birth'), '%Y-%m-%d').date()
-        
-        db.session.commit()
-        print(f"DEBUG: Profile updated successfully (without blood_group)")
-        
-        return jsonify({
-            'success': True,
-            'message': 'Profile updated successfully'
-        })
-    except Exception as e:
-        print(f"ERROR: {str(e)}")
-        db.session.rollback()
-        return jsonify({
-            'success': False,
-            'message': f'Error updating profile: {str(e)}'
-        }), 500
 
 @app.route('/api/patient-details/<int:patient_id>')
 @api_login_required
@@ -907,14 +856,24 @@ def doctor_profile():
 @login_required
 @patient_required
 def patient_book_appointment():
-    # Get all departments
-    departments = Department.query.all()
-    return render_template('patient/book_appointment.html', departments=departments)
+    return render_template('app.html')
 
-@app.route('/patient/dashboard')
+@app.route('/api/user/profile')
+@login_required
+def api_user_profile():
+    user = current_user
+    return jsonify({
+        'id': user.id,
+        'username': user.username,
+        'email': user.email,
+        'role': user.role,
+        'full_name': user.patient_profile.full_name if user.patient_profile else user.doctor_profile.full_name if user.doctor_profile else user.username
+    })
+
+@app.route('/api/patient/dashboard')
 @login_required
 @patient_required
-def patient_dashboard():
+def api_patient_dashboard():
     patient = current_user.patient_profile
     today = datetime.now().date()
     
@@ -949,43 +908,71 @@ def patient_dashboard():
     # Get all departments
     departments = Department.query.all()
     
-    return render_template('patient/dashboard.html',
-                         upcoming_appointments=upcoming_appointments,
-                         completed_appointments=completed_appointments,
-                         total_appointments=total_appointments,
-                         total_treatments=total_treatments,
-                         recent_treatments=recent_treatments,
-                         departments=departments)
+    return jsonify({
+        'total_appointments': total_appointments,
+        'completed_appointments': [{
+            'id': apt.id,
+            'doctor': apt.doctor.full_name,
+            'date': apt.appointment_date.strftime('%d %b %Y'),
+            'time': apt.appointment_time.strftime('%I:%M %p'),
+            'department': apt.doctor.department.name if apt.doctor.department else 'N/A'
+        } for apt in completed_appointments],
+        'total_treatments': total_treatments,
+        'upcoming_appointments': [{
+            'id': apt.id,
+            'doctor': apt.doctor.full_name,
+            'date': apt.appointment_date.strftime('%d %b %Y'),
+            'time': apt.appointment_time.strftime('%I:%M %p'),
+            'department': apt.doctor.department.name if apt.doctor.department else 'N/A',
+            'doctor': {
+                'full_name': apt.doctor.full_name,
+                'department': {
+                    'name': apt.doctor.department.name if apt.doctor.department else None
+                }
+            },
+            'appointment_date': apt.appointment_date.strftime('%Y-%m-%d'),
+            'appointment_time': apt.appointment_time.strftime('%H:%M:%S')
+        } for apt in upcoming_appointments],
+        'recent_treatments': [{
+            'id': treatment.id,
+            'diagnosis': treatment.diagnosis,
+            'created_at': treatment.created_at.strftime('%Y-%m-%d'),
+            'appointment': {
+                'doctor': {
+                    'full_name': treatment.appointment.doctor.full_name
+                }
+            }
+        } for treatment in recent_treatments],
+        'departments': [{
+            'id': dept.id,
+            'name': dept.name,
+            'description': dept.description
+        } for dept in departments]
+    })
+
+@app.route('/patient/dashboard')
+@login_required
+@patient_required
+def patient_dashboard():
+    return render_template('app.html')
 
 @app.route('/patient/appointments')
 @login_required
 @patient_required
 def patient_manage_appointments():
-    patient = current_user.patient_profile
-    appointments = Appointment.query.filter_by(patient_id=patient.id).order_by(
-        Appointment.appointment_date.desc(), 
-        Appointment.appointment_time.desc()
-    ).all()
-    return render_template('patient/appointments.html', appointments=appointments)
+    return render_template('app.html')
 
 @app.route('/patient/treatment-history')
 @login_required
 @patient_required
 def patient_treatment_history():
-    patient = current_user.patient_profile
-    treatments = db.session.query(Treatment).join(Appointment).filter(
-        Appointment.patient_id == patient.id
-    ).order_by(Treatment.created_at.desc()).all()
-    return render_template('patient/treatment-history.html', treatments=treatments)
+    return render_template('app.html')
 
 @app.route('/patient/profile')
 @login_required
 @patient_required
 def patient_profile():
-    # Refresh patient data from database to get latest changes
-    db.session.refresh(current_user.patient_profile)
-    patient = current_user.patient_profile
-    return render_template('patient/profile.html', patient=patient)
+    return render_template('app.html')
 
 # API Routes
 @app.route('/api/auth/login', methods=['POST'])
@@ -1430,9 +1417,197 @@ def api_delete_availability(current_user, availability_id):
     
     return jsonify({'success': True})
 
+@app.route('/api/patient/appointments')
+@login_required
+@patient_required
+def api_patient_appointments():
+    try:
+        # Get patient profile safely
+        patient = current_user.patient_profile
+        if not patient:
+            print("DEBUG: No patient profile found for user:", current_user.username)
+            return jsonify([])
+        
+        print(f"DEBUG: Patient {patient.id} ({patient.full_name}) requesting appointments")
+        
+        # Get appointments with explicit joins to avoid lazy loading issues
+        appointments = db.session.query(Appointment).join(Doctor).join(Department, Doctor.department_id == Department.id, isouter=True).filter(
+            Appointment.patient_id == patient.id
+        ).order_by(
+            Appointment.appointment_date.desc(), 
+            Appointment.appointment_time.desc()
+        ).all()
+        
+        print(f"DEBUG: Found {len(appointments)} appointments for patient {patient.id}")
+        
+        result = []
+        for apt in appointments:
+            try:
+                # Build doctor info safely
+                doctor_info = {
+                    'full_name': 'Unknown Doctor',
+                    'specialization': 'Unknown',
+                    'department': {'name': 'N/A'}
+                }
+                
+                if apt.doctor:
+                    doctor_info['full_name'] = apt.doctor.full_name or 'Unknown Doctor'
+                    doctor_info['specialization'] = apt.doctor.specialization or 'Unknown'
+                    
+                    if apt.doctor.department:
+                        doctor_info['department']['name'] = apt.doctor.department.name or 'N/A'
+                
+                appointment_data = {
+                    'id': apt.id,
+                    'doctor': doctor_info,
+                    'appointment_date': apt.appointment_date.strftime('%Y-%m-%d') if apt.appointment_date else '',
+                    'appointment_time': apt.appointment_time.strftime('%H:%M:%S') if apt.appointment_time else '',
+                    'status': apt.status or 'unknown',
+                    'treatment': {
+                        'id': apt.treatment.id if apt.treatment else None
+                    }
+                }
+                result.append(appointment_data)
+                
+            except Exception as e:
+                print(f"DEBUG: Error processing appointment {apt.id}: {e}")
+                # Add minimal data even if there's an error
+                result.append({
+                    'id': apt.id,
+                    'doctor': {'full_name': 'Error Loading', 'specialization': 'Error', 'department': {'name': 'Error'}},
+                    'appointment_date': apt.appointment_date.strftime('%Y-%m-%d') if apt.appointment_date else '',
+                    'appointment_time': apt.appointment_time.strftime('%H:%M:%S') if apt.appointment_time else '',
+                    'status': apt.status or 'unknown',
+                    'treatment': {'id': None}
+                })
+        
+        print(f"DEBUG: Successfully returning {len(result)} appointments")
+        return jsonify(result)
+        
+    except Exception as e:
+        print(f"DEBUG: Critical API Error: {e}")
+        import traceback
+        print(f"DEBUG: Full traceback: {traceback.format_exc()}")
+        
+        # Return empty array instead of error to prevent frontend issues
+        return jsonify([])
+
+@app.route('/api/patient/test')
+@login_required
+@patient_required
+def api_patient_test():
+    try:
+        patient = current_user.patient_profile
+        if not patient:
+            return jsonify({'error': 'No patient profile'}), 404
+        
+        # Count appointments
+        appointment_count = Appointment.query.filter_by(patient_id=patient.id).count()
+        
+        return jsonify({
+            'patient_id': patient.id,
+            'patient_name': patient.full_name,
+            'appointment_count': appointment_count,
+            'user_role': current_user.role,
+            'username': current_user.username
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/patient/treatments')
+@login_required
+@patient_required
+def api_patient_treatments():
+    patient = current_user.patient_profile
+    treatments = db.session.query(Treatment).join(Appointment).filter(
+        Appointment.patient_id == patient.id
+    ).order_by(Treatment.created_at.desc()).all()
+    
+    return jsonify([{
+        'id': treatment.id,
+        'diagnosis': treatment.diagnosis,
+        'prescription': treatment.prescription,
+        'notes': treatment.notes,
+        'follow_up_date': treatment.follow_up_date.strftime('%Y-%m-%d') if treatment.follow_up_date else None,
+        'created_at': treatment.created_at.strftime('%Y-%m-%d'),
+        'appointment': {
+            'doctor': {
+                'full_name': treatment.appointment.doctor.full_name,
+                'department': {
+                    'name': treatment.appointment.doctor.department.name if treatment.appointment.doctor.department else None
+                }
+            },
+            'appointment_date': treatment.appointment.appointment_date.strftime('%Y-%m-%d'),
+            'appointment_time': treatment.appointment.appointment_time.strftime('%H:%M:%S')
+        }
+    } for treatment in treatments])
+
+@app.route('/api/patient/profile')
+@login_required
+@patient_required
+def api_patient_profile():
+    patient = current_user.patient_profile
+    return jsonify({
+        'id': patient.id,
+        'full_name': patient.full_name,
+        'email': patient.user.email,
+        'gender': patient.gender,
+        'date_of_birth': patient.date_of_birth.strftime('%Y-%m-%d') if patient.date_of_birth else None,
+        'blood_group': patient.blood_group,
+        'phone': patient.phone,
+        'address': patient.address,
+        'emergency_contact': patient.emergency_contact,
+        'medical_history': patient.medical_history,
+        'first_name': patient.first_name,
+        'last_name': patient.last_name
+    })
+
+@app.route('/api/patient/profile', methods=['PUT'])
+@login_required
+@patient_required
+def api_update_patient_profile():
+    patient = current_user.patient_profile
+    data = request.get_json()
+    
+    patient.first_name = data.get('first_name', patient.first_name)
+    patient.last_name = data.get('last_name', patient.last_name)
+    patient.phone = data.get('phone', patient.phone)
+    patient.address = data.get('address', patient.address)
+    patient.emergency_contact = data.get('emergency_contact', patient.emergency_contact)
+    patient.medical_history = data.get('medical_history', patient.medical_history)
+    
+    db.session.commit()
+    
+    return jsonify({
+        'success': True,
+        'message': 'Profile updated successfully'
+    })
+
+@app.route('/api/patient/change-password', methods=['POST'])
+@login_required
+@patient_required
+def api_patient_change_password():
+    data = request.get_json()
+    current_password = data.get('current_password')
+    new_password = data.get('new_password')
+    
+    user = current_user
+    
+    if not user.check_password(current_password):
+        return jsonify({'success': False, 'message': 'Current password is incorrect'}), 400
+    
+    user.set_password(new_password)
+    db.session.commit()
+    
+    return jsonify({
+        'success': True,
+        'message': 'Password changed successfully'
+    })
+
 @app.route('/api/patient/export-records', methods=['POST'])
-@api_login_required
-def api_export_records(current_user):
+@login_required
+@patient_required
+def api_patient_export_records(current_user):
     if current_user.role != 'patient':
         return jsonify({'message': 'Only patients can export their records'}), 403
     
@@ -1448,17 +1623,6 @@ def api_export_records(current_user):
         'task_id': task.id
     })
 
-@app.route('/api/user/profile')
-@api_login_required
-def api_user_profile(current_user):
-    return jsonify({
-        'user': {
-            'id': current_user.id,
-            'username': current_user.username,
-            'email': current_user.email,
-            'role': current_user.role
-        }
-    })
 
 # Admin API Routes
 @app.route('/api/admin/doctors', methods=['POST'])
